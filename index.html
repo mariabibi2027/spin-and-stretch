@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spin and Stretch</title>
+<meta name="claude:search" content="Spin and Stretch is a math game about multiplying complex numbers on the complex plane. A ladybug sits at z, and the player drags an arrow w so that z times w lands on a flower. It shows multiplication as a turn and a stretch. There is a 10-round game and an explore mode with sliders and traces. White grid board on a coral page. Also: complex multiplication game, rotation and scaling, Argand diagram.">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ff8a66,#3d1a10);--ink:light-dark(#20130f,#ffeee6);--card:light-dark(#fff,#1f1512);--soft:light-dark(#66544d,#d3bcb2);--grid:light-dark(#e6dcd7,#43342e);--axis:light-dark(#6b5a53,#a8958c);--z:light-dark(#1d4ed8,#8fb0ff);--w:light-dark(#b0136b,#ff86c4);--p:light-dark(#0b7a4b,#54d69a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,Verdana,sans-serif;overflow-x:clip}
+h1,h2,p,ol,ul{margin:0}h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800}h2{font-size:22px;line-height:1.2}
+.band{padding:22px max(4vw,16px)}.in{max-width:1080px;margin:auto}
+button{font:600 16px Lexend,Verdana,sans-serif;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:8px 16px;cursor:pointer}
+button.go,button[aria-pressed=true]{background:var(--ink);color:var(--card)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top{justify-content:space-between;margin-bottom:16px;gap:10px 20px}
+.play{display:grid;gap:16px;align-items:start}
+@media(min-width:680px){.play{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.board,.panel{background:var(--card);border-radius:20px;padding:8px}.panel{padding:18px;display:grid;gap:13px}
+svg{display:block;width:100%;height:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.big{font-size:26px;font-weight:800;line-height:1.25}.cz{color:var(--z)}.cw{color:var(--w)}.cp{color:var(--p)}
+.step{display:grid;grid-template-columns:1fr 44px 58px 44px;gap:6px;align-items:center}.step button{padding:0;font-size:20px}.step b{text-align:center}
+label{display:grid;font-weight:600}input[type=range]{width:100%;height:36px;accent-color:var(--w)}
+#msg:empty{display:none}
+</style>
+<main>
+<div class="band"><div class="in">
+  <div class="top"><h1>Spin and Stretch</h1><div class="row"><button id="mg" aria-pressed="true">Play</button><button id="me" aria-pressed="false">Explore</button></div></div>
+  <div class="play">
+    <div class="board"><svg id="svg" viewBox="-6.8 -6.8 13.6 13.6" role="img" aria-label="Complex plane with the bug at z, the arrow w and the flower"></svg></div>
+    <div class="panel">
+      <div id="game" style="display:grid;gap:13px">
+        <p style="font-weight:600" id="head"></p>
+        <p id="task"></p>
+        <p class="big"><span class="cz" id="tz"></span> × <span class="cw" id="tw"></span></p>
+      </div>
+      <div id="exp" style="display:grid;gap:13px" hidden>
+        <p>Drag <b class="cz">z</b> or <b class="cw">w</b>. Watch how the product moves when w moves.</p>
+        <p class="big" id="te"></p>
+        <div class="row" id="pre"><span>Try w =</span><button data-w="1,0">1</button><button data-w="0,1">i</button><button data-w="-1,0">−1</button><button data-w="0,-1">−i</button><button data-w="2,0">2</button><button data-w="0,2">2i</button></div>
+        <label><span>Turn of w: <span id="oa"></span></span><input type="range" id="ang" min="0" max="360" step="1"></label>
+        <label><span>Distance of w from 0: <span id="ol"></span></span><input type="range" id="len" min="0" max="2.5" step="0.05"></label>
+        <div class="row"><button id="tri" aria-pressed="false">Matching triangles</button><button id="clr">Clear the trails</button></div>
+        <p id="facts"></p>
+      </div>
+      <div id="steps" style="display:grid;gap:8px">
+        <div class="step"><span>Real part of w</span><button id="rm" aria-label="Real part down">−</button><b id="rv"></b><button id="rp" aria-label="Real part up">+</button></div>
+        <div class="step"><span>Imaginary part of w</span><button id="im" aria-label="Imaginary part down">−</button><b id="iv"></b><button id="ip" aria-label="Imaginary part up">+</button></div>
+      </div>
+      <button id="fly" class="go">Fly the bug</button>
+      <p id="msg" aria-live="polite"></p>
+      <button id="next" class="go" hidden>Next round</button>
+    </div>
+  </div>
+</div></div>
+
+<style>
+.low{background:var(--card)}.cols{display:grid;gap:28px}
+@media(min-width:680px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols section{display:grid;gap:12px;align-content:start}.cols ol,.cols ul{padding-left:22px;display:grid;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-align:top;padding:7px 8px 7px 0;border-bottom:1px solid var(--grid)}
+</style>
+<div class="band low"><div class="in cols">
+  <section><h2>How to play</h2>
+    <p><b>First, find a number on the board.</b> For 2 + i, go 2 to the right and 1 up. For −1 + 2i, go 1 to the left and 2 up. For −3i, go 3 down.</p>
+    <ol><li>The bug sits at the number <b class="cz">z</b>. The flower is where the bug must go.</li>
+    <li>Drag the arrow <b class="cw">w</b>. The bug will fly to the answer of z × w.</li>
+    <li>In rounds 1 to 3, the <b class="cp">green circle</b> shows where the bug will land. Each one is worth 1 point.</li>
+    <li>From round 4, there is no green circle. Predict first, then fly. You get 3 points on the first try, 2 on the second and 1 on the third.</li>
+    <li>Two questions help you: How much must the bug <b>turn</b>? How many times <b>farther from 0</b> must it go?</li></ol>
+  </section>
+  <section><h2>Questions for students</h2>
+    <ul><li>Multiply by i. What does the bug do? Try it with three different z. Is it always the same?</li>
+    <li>Multiply by i two times. Where is the bug now? How does this explain i² = −1?</li>
+    <li>What does multiplying by 2 do? What does multiplying by 2i do?</li>
+    <li>In Explore, move only the "Turn of w" slider. What shape does the product draw? What stays the same?</li>
+    <li>Now move only the "Distance" slider. What changes, and what stays the same?</li>
+    <li>Finish this sentence: "When I multiply z by w, the bug turns ... and its distance from 0 ..."</li></ul>
+  </section>
+  <section><h2>Tries in this game</h2>
+    <p id="empty">No tries yet. Every try will be listed here.</p>
+    <table id="log" hidden><thead><tr><th>Round</th><th>z</th><th>Flower</th><th>w</th><th>Result</th></tr></thead><tbody></tbody></table>
+    <div class="row"><button id="copy" hidden>Copy the tries</button><button id="new">Start a new game</button></div>
+  </section>
+  <section><h2>For the teacher</h2>
+    <ul><li>Students need to know only how to plot a + bi, how to multiply (a + bi)(c + di), and that i² = −1. They do not need polar form.</li>
+    <li>Rounds go from easy to hard: turns by i, −1 and −i, then stretches, then both together, then 45° turns such as 1 + i.</li>
+    <li>Let students use their own words first. After the game, you can give the names: the distance from 0 is the modulus, and the turn is the argument.</li>
+    <li>In Explore, ask what changes, what stays the same, and how the two changes are connected.</li>
+    <li>Matching triangles is a good extension. The triangle 0, 1, w has the same shape as the triangle 0, z, zw.</li></ul>
+  </section>
+</div></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),mul=(a,b)=>[a[0]*b[0]-a[1]*b[1]||0,a[0]*b[1]+a[1]*b[0]||0],len=a=>Math.hypot(...a),rad=a=>Math.atan2(a[1],a[0]),deg=a=>(rad(a)*180/Math.PI+360)%360,pol=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
+const r2=n=>{const v=Math.round(n*100)/100||0;return(v<0?'−':'')+Math.abs(v)},d1=n=>(Math.round(n*10)/10)%360+'°';
+const f=([a,b])=>{a=Math.round(a*100)/100||0;b=Math.round(b*100)/100||0;const m=Math.abs(b)===1?'i':Math.abs(b)+'i';return !b?r2(a):!a?(b<0?'−':'')+m:r2(a)+(b<0?' − ':' + ')+m};
+const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.01;
+const Z=[[2,0],[2,1],[1,2],[0,2],[-1,2],[3,1],[1,1],[-2,1],[1,-2],[-2,-1]];
+const W={turn:[[0,1],[-1,0],[0,-1]],stretch:[[2,0],[3,0],[.5,0],[1.5,0]],both:[[0,2],[-2,0],[0,-2]],small:[[0,.5],[-.5,0],[0,-.5]],diag:[[1,1],[-1,1],[1,-1],[-1,-1]]};
+const plan=['turn','turn','stretch','turn','stretch','both','both','small','diag','diag'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let S,ani=null,drag=null;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function puzzle(){let z,a,t,n=0;do{z=S.r?pick(Z):[2,0];a=S.r?pick(W[plan[S.r]]):[0,1];t=mul(z,a)}while((Math.max(...t.map(Math.abs))>6||(S.last&&same(S.last,z))||(S.ans&&same(S.ans,a)))&&n++<200);S.z=z;S.last=z;S.ans=a;S.t=t;S.w=[1,0];S.tries=0;S.done=false;S.msg='';S.at=null}
+function fresh(){S={mode:'game',r:0,score:0,log:[],ez:[2,1],ew:[1,1],tw:[],tp:[],tri:false,over:false};puzzle()}
+const live=()=>S.r<3;
+const arrow=(p,c,k=.13)=>{const L=len(p);if(L<.05)return'';const t=rad(p),q=pol(Math.max(L-.35,0),t),s=pol(.2,t+Math.PI/2);return`<path d="M0 0L${q[0]} ${-q[1]}" stroke="var(--${c})" stroke-width="${k}" stroke-linecap="round"/><path d="M${p[0]} ${-p[1]}L${q[0]+s[0]} ${-q[1]-s[1]}L${q[0]-s[0]} ${-q[1]+s[1]}Z" fill="var(--${c})"/>`};
+const arc=(p,r,c)=>{const t=deg(p)*Math.PI/180;if(len(p)<.05||t<.02)return'';const e=pol(r,t);return`<path d="M${r} 0A${r} ${r} 0 ${t>Math.PI?1:0} 0 ${e[0]} ${-e[1]}" fill="none" stroke="var(--${c})" stroke-width=".07"/>`};
+const lab=(p,t,c)=>{const L=len(p)||1,q=[p[0]+p[0]/L*.62,p[1]+p[1]/L*.62].map(v=>Math.max(-6.4,Math.min(6.4,v)));return`<text x="${q[0]}" y="${-q[1]+.18}" text-anchor="middle" font-size=".6" font-weight="800" fill="var(--${c})" stroke="var(--card)" stroke-width=".14" paint-order="stroke">${t}</text>`};
+const bug=p=>`<g transform="translate(${p[0]} ${-p[1]}) rotate(${90-deg(p)})"><path d="M-.12-.42Q-.2-.66-.34-.66M.12-.42Q.2-.66.34-.66" stroke="#20130f" stroke-width=".06" fill="none"/><circle cy="-.32" r=".22" fill="#20130f"/><ellipse rx=".4" ry=".43" cy=".04" fill="#d92d20"/><path d="M0-.38V.46" stroke="#20130f" stroke-width=".06"/><g fill="#20130f"><circle cx="-.19" cy="-.08" r=".08"/><circle cx=".19" cy="-.08" r=".08"/><circle cx="-.17" cy=".2" r=".07"/><circle cx=".17" cy=".2" r=".07"/></g><circle cx="-.08" cy="-.4" r=".05" fill="#fff"/><circle cx=".08" cy="-.4" r=".05" fill="#fff"/></g>`;
+const flower=p=>`<g transform="translate(${p[0]} ${-p[1]})">${[0,60,120,180,240,300].map(a=>`<ellipse cy="-.4" rx=".22" ry=".3" fill="#ffc62e" stroke="#a86400" stroke-width=".04" transform="rotate(${a})"/>`).join('')}<circle r=".22" fill="#7a3d00"/></g>`;
+const path=(a,c)=>a.length>1?`<polyline points="${a.map(p=>p[0].toFixed(2)+','+(-p[1]).toFixed(2)).join(' ')}" fill="none" stroke="var(--${c})" stroke-width=".09" opacity=".5"/>`:'';
+const tris=(z,w)=>{const p=mul(z,w),t=(a,b,c)=>`<path d="M0 0L${a[0]} ${-a[1]}L${b[0]} ${-b[1]}Z" fill="var(--${c})" fill-opacity=".2" stroke="var(--${c})" stroke-width=".05"/>`;return t([1,0],w,'w')+t(z,p,'p')};
+function draw(){
+  const g=S.mode==='game',z=g?S.z:S.ez,w=g?S.w:S.ew,p=mul(z,w);let h='';
+  for(let i=-6;i<=6;i++){h+=`<path d="M${i}-6.4V6.4M-6.4 ${i}H6.4" stroke="var(--${i?'grid':'axis'})" stroke-width="${i?.03:.06}"/>`;
+    if(i&&i%2===0)h+=`<text x="${i}" y=".5" text-anchor="middle" font-size=".4" fill="var(--soft)">${r2(i)}</text><text x="-.15" y="${-i+.14}" text-anchor="end" font-size=".4" fill="var(--soft)">${f([0,i])}</text>`}
+  h+='<circle r="1" fill="none" stroke="var(--axis)" stroke-width=".05" stroke-dasharray=".14 .12"/>';
+  if(g){
+    h+=flower(S.t);
+    if(S.done&&!ani)h+=tris(z,w);
+    h+=arrow(z,'z')+arc(z,.75,'z')+arrow(w,'w')+arc(w,.5,'w');
+    if(live()&&!S.done&&!ani)h+=`<circle cx="${p[0]}" cy="${-p[1]}" r=".42" fill="none" stroke="var(--p)" stroke-width=".12"/>`;
+    const at=ani||S.at||z;if(S.at&&!ani)h+=arrow(S.at,'p',.09);
+    h+=bug(at)+lab(z,'z','z')+(same(w,z)?'':lab(w,'w','w'));
+  }else{
+    h+='<svg x="-6.4" y="-6.4" width="12.8" height="12.8" viewBox="-6.4 -6.4 12.8 12.8">'+path(S.tw,'w')+path(S.tp,'p')+(S.tri?tris(z,w):'')+arrow(p,'p')+arrow(z,'z')+arrow(w,'w')+arc(z,.75,'z')+arc(w,.5,'w')+'</svg>'+(Math.max(...p.map(Math.abs))<6.3?bug(p)+lab(p,'zw','p'):'')+lab(z,'z','z')+lab(w,'w','w');
+  }
+  $('svg').innerHTML=h;
+  $('game').hidden=$('steps').hidden=!g;$('exp').hidden=g;$('mg').setAttribute('aria-pressed',g);$('me').setAttribute('aria-pressed',!g);
+  if(g){
+    $('head').textContent=S.over?`Game over. Your score: ${S.score} of 24`:`Round ${S.r+1} of 10. Score: ${S.score}`;
+    $('task').textContent=live()?'Drag w until the green circle is on the flower. Then fly.':'Predict: how must the bug turn? Must it go farther or closer? Choose w, then fly.';
+    $('tz').textContent=`(${f(z)})`;$('tw').textContent=`(${f(w)})`;$('rv').textContent=r2(w[0]);$('iv').textContent=r2(w[1]);
+    $('fly').hidden=S.done;$('fly').disabled=!!ani;$('next').hidden=!S.done||!!ani;$('next').textContent=S.over?'Play again':S.r===9?'See my score':'Next round';$('msg').textContent=ani?'':S.msg;
+    ['rm','rp','im','ip'].forEach(i=>$(i).disabled=S.done||!!ani);
+  }else{
+    $('fly').hidden=$('next').hidden=true;$('msg').textContent='';
+    $('te').innerHTML=`<span class="cz">(${f(z)})</span> × <span class="cw">(${f(w)})</span> = <span class="cp">${f(p)}</span>`;
+    const L=len(w);$('ang').value=Math.round(deg(w));if(L)S.ea=rad(w);$('len').value=L;$('oa').textContent=L?d1(deg(w)):'none';$('ol').textContent=r2(L);
+    $('tri').setAttribute('aria-pressed',S.tri);
+    $('facts').textContent=L&&len(z)?`From z to the product, the bug ${turned(w)} and ${far(w)}.`:'When z or w is 0, the product is 0.';
+  }
+  const n=S.log.length;$('empty').hidden=!!n;$('log').hidden=$('copy').hidden=!n;
+  $('log').tBodies[0].innerHTML=S.log.map(l=>`<tr><td>${l.r}</td><td>${f(l.z)}</td><td>${f(l.t)}</td><td>${f(l.w)}</td><td>${l.res}</td></tr>`).join('');
+}
+const turned=w=>{let d=deg(w);if(d<.05||d>359.95)return'did not turn';if(Math.abs(d-180)<.05)return'made a half turn (180°)';return d<180?`turned ${d1(d)} counterclockwise ↺`:`turned ${d1(360-d)} clockwise ↻`};
+const far=w=>{const L=len(w);return Math.abs(L-1)<.01?'stayed the same distance from 0':`is now ${r2(L)} times as far from 0`+(L<1?', so it is closer':'')};
+const expand=(z,w)=>{const t=[[z[0]*w[0],''],[z[0]*w[1],'i'],[z[1]*w[0],'i'],[z[1]*w[1],'i²']].filter(q=>q[0]);let o='';t.forEach(([n,u],k)=>{const a=Math.abs(n);o+=(k?(n<0?' − ':' + '):n<0?'−':'')+(u&&a===1?'':r2(a))+u});const e=f(mul(z,w));return`(${f(z)})(${f(w)}) = ${o===e?'':o+' = '}${e}`};
+const why=(z,w)=>`The bug ${turned(w)} and ${far(w)}. Check with algebra${z[1]*w[1]?' (i² = −1)':''}: ${expand(z,w)}.`;
+function land(){
+  const p=mul(S.z,S.w);S.at=p;S.tries++;
+  const L=len(p),T=len(S.t);let d=((rad(S.t)-rad(p))*180/Math.PI+540)%360-180;
+  const turnOK=Math.abs(d)<.5,lenOK=Math.abs(L-T)<.01,hit=same(p,S.t);
+  if(hit){const pt=live()?1:4-S.tries;S.score+=pt;S.done=true;S.msg=`You found the flower! +${pt}. `+why(S.z,S.w)}
+  else{
+    S.msg=L<.01?'Multiplying by 0 sends everything to 0. ':`The bug landed at ${f(p)}. `+(turnOK?'The turn is right. ':Math.abs(Math.abs(d)-180)<.5?'It is facing the opposite way. ':`It needs to turn more ${d>0?'counterclockwise ↺':'clockwise ↻'}. `)+(lenOK?'The distance from 0 is right.':L<T?'It is too close to 0. Move w farther from 0.':'It is too far from 0. Move w closer to 0.');
+    if(!live()&&S.tries>=3){S.w=S.ans;S.done=true;S.at=S.t;S.msg=`One w that works is ${f(S.ans)}. `+why(S.z,S.ans)}
+  }
+  S.log.push({r:S.r+1,z:S.z,t:S.t,w:hit||!S.done?S.w:S.lastw,res:hit?'Landed on the flower':(turnOK?'Right turn':'Wrong turn')+', '+(lenOK?'right distance':'wrong distance')});
+  ani=null;draw();
+}
+function fly(){
+  if(ani||S.done)return;S.lastw=S.w;if(calm)return land();
+  const t0=performance.now(),a=rad(S.w),l=len(S.w),z=S.z,ta=Math.abs(a)>.01?900:0,tl=Math.abs(l-1)>.01?700:0,e=t=>t<.5?2*t*t:1-2*(1-t)*(1-t);ani=z;S.at=null;draw();
+  const id=S,step=n=>{if(S!==id||S.mode!=='game'){ani=null;return}const t=n-t0,u=ta?e(Math.min(1,Math.max(0,t/ta))):1,v=tl?e(Math.min(1,Math.max(0,(t-ta)/tl))):1;
+    if(t>=ta+tl+150)return land();ani=mul(z,pol(1+(l-1)*v,a*u));draw();requestAnimationFrame(step)};requestAnimationFrame(step);
+}
+const setW=w=>{if(ani||S.done)return;S.w=w.map(v=>Math.max(-4,Math.min(4,Math.round(v*2)/2))||0);S.at=null;S.msg='';draw()};
+const setE=w=>{S.ew=w;S.tw.push(w);S.tp.push(mul(S.ez,w));if(S.tw.length>600){S.tw.shift();S.tp.shift()}draw()};
+const pos=e=>{const r=$('svg').getBoundingClientRect();return[(e.clientX-r.left)/r.width*13.6-6.8,-((e.clientY-r.top)/r.height*13.6-6.8)]};
+const move=e=>{const q=pos(e);if(drag==='w'){if(S.mode==='game')setW(q);else setE(q.map(v=>Math.max(-3,Math.min(3,Math.round(v*20)/20))||0))}
+  else if(drag==='z'){S.ez=q.map(v=>Math.max(-4,Math.min(4,Math.round(v*4)/4))||0);S.tw=[];S.tp=[];draw()}};
+$('svg').addEventListener('pointerdown',e=>{const q=pos(e),d=a=>Math.hypot(a[0]-q[0],a[1]-q[1]);drag=S.mode==='game'||d(S.ew)<=d(S.ez)?'w':'z';$('svg').setPointerCapture(e.pointerId);move(e)});
+$('svg').addEventListener('pointermove',e=>drag&&move(e));
+for(const x of['pointerup','pointercancel'])$('svg').addEventListener(x,()=>drag=null);
+[['rm',-.5,0],['rp',.5,0],['im',0,-.5],['ip',0,.5]].forEach(([i,a,b])=>$(i).addEventListener('click',()=>setW([S.w[0]+a,S.w[1]+b])));
+$('fly').addEventListener('click',fly);
+$('next').addEventListener('click',()=>{if(S.over){fresh()}else if(S.r===9){S.over=true;S.msg='What does i do to the bug? What does 2 do? What does 2i do? Now open Explore and test your ideas.'}else{S.r++;puzzle()}draw()});
+$('mg').addEventListener('click',()=>{S.mode='game';ani=null;draw()});
+$('me').addEventListener('click',()=>{S.mode='explore';ani=null;draw()});
+$('ang').addEventListener('input',()=>{S.ea=$('ang').value*Math.PI/180;const l=len(S.ew);setE(pol(l,S.ea))});
+$('len').addEventListener('input',()=>setE(pol(+$('len').value,S.ea||0)));
+$('tri').addEventListener('click',()=>{S.tri=!S.tri;draw()});
+$('pre').addEventListener('click',e=>{const w=e.target.dataset.w;if(w){S.ew=w.split(',').map(Number);S.tw=[];S.tp=[];draw()}});
+$('clr').addEventListener('click',()=>{S.tw=[];S.tp=[];draw()});
+$('new').addEventListener('click',()=>{ani=null;fresh();draw();$('svg').scrollIntoView({block:'center'})});
+$('copy').addEventListener('click',async()=>{const t='Round\tz\tFlower\tw\tResult\n'+S.log.map(l=>[l.r,f(l.z),f(l.t),f(l.w),l.res].join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy did not work'}setTimeout(()=>$('copy').textContent='Copy the tries',1800)});
+const boot=d=>{if(d&&d.z)S=d;else fresh();draw()},hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
